@@ -1,6 +1,6 @@
 [project]
 name = "baan-txt-reader"
-version = "0.1.0"
+version = "0.2.0"
 description = "Parser for Baan-generated industrial door configuration TXT files"
 readme = "README.md"
 authors = [

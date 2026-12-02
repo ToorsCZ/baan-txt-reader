@@ -60,10 +60,11 @@ class BaanReader:
             r"\s*Hmotnost\s*\|\s*(?P<weight>[\d.,]+)\s+(?P<variant>\S+)\s*$"
         )
         # Closes out a configurator's BOM section, e.g. "Celkem  Hmotnost  |    993,857"
-        self.position_date_keys = ("Datum výroby", "Datum dodání")
         self.bom_total_pattern = re.compile(
             r"^Celkem\s+Hmotnost\s*\|\s*(?P<total>[\d.,]+)\s*$"
         )
+        # Header fields that differ per position; printed *before* their Pozice line.
+        self.position_date_keys = ("Datum výroby", "Datum dodání")
 
     def read(self, source: "str | Path | bytes | IO") -> dict[str, Any]:
         """
@@ -218,7 +219,7 @@ class BaanReader:
                                 char_id, [current_characteristics[char_id]]
                             ).append(value)
                         current_characteristics[char_id] = value
-                        text = (
+                        option_text = (
                             parts[4].strip().replace("*", "").strip()
                             if len(parts) > 4
                             else ""
@@ -229,11 +230,11 @@ class BaanReader:
                                 char_id,
                                 parts[2].strip(),
                                 value,
-                                text,
+                                option_text,
                             )
                         )
-                        if text:
-                            current_configurator["texts"][char_id] = text
+                        if option_text:
+                            current_configurator["texts"][char_id] = option_text
                 continue
 
             # ── 3b. BOM (bill of materials) line ─────────────────────────
