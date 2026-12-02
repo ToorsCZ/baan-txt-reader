@@ -119,7 +119,6 @@ class BaanReader:
 
         current_position_id: str | None = None
         current_configurator: dict | None = None
-        current_characteristics: dict | None = None
         in_char_section = False  # True once numeric characteristic lines start
         # Dates are printed *before* the Pozice line they belong to, i.e. while
         # the previous block's characteristics/BOM are still being skipped.
@@ -130,10 +129,7 @@ class BaanReader:
         collecting = False
 
         if isinstance(source, (str, Path)):
-            path = Path(source)
-            if not path.exists():
-                raise FileNotFoundError(f"File not found: {source}")
-            raw = path.read_bytes()
+            raw = Path(source).read_bytes()
         else:
             raw = source if isinstance(source, bytes) else source.read()
         text = raw if isinstance(raw, str) else raw.decode("windows-1250", errors="replace")
@@ -162,14 +158,13 @@ class BaanReader:
             # header fields that follow (before ID Kont) are processed.
             pozice_match = self.pozice_pattern.match(sanitized_line)
             if pozice_match:
-                current_position_id = pozice_match.group(1).strip()
+                current_position_id = pozice_match.group(1)
                 if current_position_id not in data["positions"]:
                     data["positions"][current_position_id] = {}
                     data["position_headers"][current_position_id] = {}
                 data["position_headers"][current_position_id].update(pending_dates)
                 pending_dates = {}
                 current_configurator = None
-                current_characteristics = None
                 in_char_section = False
                 continue
 
@@ -193,7 +188,6 @@ class BaanReader:
                 }
                 data["positions"][current_position_id][sub_header_name] = entry
                 current_configurator = entry
-                current_characteristics = entry["characteristics"]
                 in_char_section = False
                 continue
 
@@ -208,17 +202,17 @@ class BaanReader:
             # from the second pipe-delimited field so both forms work.
             if self.char_line_pattern.match(sanitized_line):
                 parts = sanitized_line.split("|")
-                if len(parts) >= 4 and current_characteristics is not None:
+                if len(parts) >= 4 and current_configurator is not None:
                     in_char_section = True
                     char_id = parts[1].strip()
                     if char_id:
+                        chars = current_configurator["characteristics"]
                         value = parts[3].strip().replace("*", "")
-                        if char_id in current_characteristics:
-                            all_values = current_configurator["all_values"]
-                            all_values.setdefault(
-                                char_id, [current_characteristics[char_id]]
+                        if char_id in chars:
+                            current_configurator["all_values"].setdefault(
+                                char_id, [chars[char_id]]
                             ).append(value)
-                        current_characteristics[char_id] = value
+                        chars[char_id] = value
                         option_text = (
                             parts[4].strip().replace("*", "").strip()
                             if len(parts) > 4
@@ -278,12 +272,10 @@ class BaanReader:
             if in_char_section or "|" not in sanitized_line:
                 continue
 
-            parts = sanitized_line.split("|")
-            key = parts[0].strip()
-            if not key or len(parts) < 2:
+            key = key.strip()
+            if not key:
                 continue
-
-            raw_value = parts[1].strip()
+            raw_value = rest.split("|")[0].strip()
 
             # Výr.obj. is the one field that differs between configurators
             if key == "Výr.obj." and current_configurator is not None:
