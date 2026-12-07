@@ -38,7 +38,7 @@ class BaanReader:
       the global header.  Reset to False on every Pozice / ID boundary.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.pozice_pattern = re.compile(r"^Pozice\s*\|\s*(\d+)")
         # Match both order format "ID    Kont | …" and quotation format "ID | …"
         self.sub_header_pattern = re.compile(
@@ -66,7 +66,7 @@ class BaanReader:
         # Header fields that differ per position; printed *before* their Pozice line.
         self.position_date_keys = ("Datum výroby", "Datum dodání")
 
-    def read(self, source: "str | Path | bytes | IO") -> dict[str, Any]:
+    def read(self, source: "str | Path | bytes | IO[Any]") -> dict[str, Any]:
         """
         Reads a Baan TXT file and returns a structured dictionary.
 
@@ -118,7 +118,7 @@ class BaanReader:
         }
 
         current_position_id: str | None = None
-        current_configurator: dict | None = None
+        current_configurator: dict[str, Any] | None = None
         in_char_section = False  # True once numeric characteristic lines start
         # Dates are printed *before* the Pozice line they belong to, i.e. while
         # the previous block's characteristics/BOM are still being skipped.
